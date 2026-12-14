@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>PNW Warehouse Activity Dashboard - 2026-12-13</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#151b23; --panel2:#1b2430; --line:#263241; --txt:#e6edf3; --muted:#8b98a8;
+  --accent:#3fa7ff; --accent2:#7ee787; --warn:#ffb454; --crit:#ff7b72; --grid:#1f2937;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,#111823,#0d1117);border-bottom:1px solid var(--line);padding:14px 22px 12px}
+h1{margin:0;font-size:20px;letter-spacing:.2px;font-weight:650}
+.controls{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:250px;font-size:13px}
+select:focus{outline:2px solid rgba(63,167,255,.45);outline-offset:1px}
+.win{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+main{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
+section{margin-bottom:20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+section h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
+.stat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.stat.b:before{background:var(--accent2)} .stat.c:before{background:var(--warn)} .stat.d:before{background:#a371f7}
+.stat .k{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.stat .v{font-size:24px;font-weight:700;margin-top:6px;word-break:break-word}
+.stat .s{font-size:11.5px;color:var(--muted);margin-top:4px}
+.tblwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:520px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;white-space:nowrap}
+th,td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:left}
+thead th{position:sticky;top:0;background:#111a24;z-index:5;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:#182231}
+td.num,th.num{text-align:right}
+.usercol{position:sticky;left:0;background:#111a24;z-index:6;font-weight:600;border-right:1px solid var(--line)}
+tbody tr:hover .usercol{background:#182231}
+.hm td.cell{text-align:center;min-width:34px;font-variant-numeric:tabular-nums;color:#04121f;font-weight:600}
+.hm td.cell.z{color:#33414f;font-weight:400}
+.tl{display:flex;align-items:flex-end;gap:3px;height:120px;padding:6px 0 0;overflow-x:auto}
+.tlb{flex:1 1 0;min-width:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.tlb .bar{width:100%;background:linear-gradient(180deg,#4db8ff,#1f6feb);border-radius:3px 3px 0 0;min-height:2px}
+.tlb .bar.z{background:#22303f}
+.tlb .lab{font-size:9.5px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);display:none}
+.tlax{display:flex;gap:3px;margin-top:4px}
+.tlax div{flex:1 1 0;min-width:14px;text-align:center;font-size:9.5px;color:var(--muted)}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;background:#1f2b39;border:1px solid var(--line);color:#b9c6d4}
+.pill.et{background:#12283f;border-color:#1d4e7a;color:#7cc4ff}
+.pill.task{background:#2a2136;border-color:#4a3566;color:#c9a8ff}
+.pill.warn{background:#3a2a12;border-color:#6b4a15;color:#ffc773}
+.gap td{background:#2a1c1a !important}
+.gapflag{color:var(--warn);font-weight:600}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:10px}
+.note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6}
+.note b{color:#c9d4e0}
+h3{margin:14px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:650}
+</style>
+</head>
+<body>
+<header>
+  <h1>PNW Warehouse Activity Dashboard - 2026-12-13</h1>
+  <div class="controls">
+    <div class="ctl">
+      <label for="facSel">Facility</label>
+      <select id="facSel">
+        <option value="LT_F22">Lincoln — LT_F22</option>
+        <option value="LT_F14">Tacoma — LT_F14</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <label for="userSel">Selected user</label>
+      <select id="userSel"></select>
+    </div>
+    <div class="win" id="winLbl"></div>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat a"><div class="k">User with most activity</div><div class="v" id="s1v">—</div><div class="s" id="s1s"></div></div>
+    <div class="stat b"><div class="k">Active users</div><div class="v" id="s2v">0</div><div class="s" id="s2s"></div></div>
+    <div class="stat c"><div class="k">Most downtime &gt; 20 min</div><div class="v" id="s3v">—</div><div class="s" id="s3s"></div></div>
+    <div class="stat d"><div class="k">Total systematic labor hours</div><div class="v" id="s4v">0.00</div><div class="s" id="s4s">WISE labor task time only</div></div>
+  </div>
+
+  <section>
+    <h2>User / Hour Heat Map — activity events per hour (usernames at far left)</h2>
+    <div class="tblwrap"><table class="hm" id="heatTbl"></table></div>
+    <div class="note" id="heatNote"></div>
+  </section>
+
+  <section>
+    <h2 id="tlHead">Selected user hourly timeline</h2>
+    <div class="tl" id="timeline"></div>
+    <div class="tlax" id="timelineAxis"></div>
+    <div class="note" id="tlNote"></div>
+  </section>
+
+  <section>
+    <h2 id="gapHead">Selected user detail / gap review</h2>
+    <div class="tblwrap"><table id="gapTbl"></table></div>
+    <div class="note" id="gapNote"></div>
+  </section>
+
+  <section>
+    <h2 id="detailHead">Activity detail — selected user</h2>
+    <div class="tblwrap"><table id="detailTbl"></table></div>
+  </section>
+
+  <section>
+    <h2>Total Systematic WISE Labor Hours by User / Facility</h2>
+    <div class="tblwrap"><table id="hoursTbl"></table></div>
+    <div class="note">
+      <b>Method:</b> systematic labor hours = WISE (YMS in-yard) task execution segments only, de-overlapped per user and clipped to the facility/day window.
+      <b>Entry Tickets are included in activity counts and detail but are excluded from labor hours.</b>
+      Payroll / timeclock (HRM punch) time is unavailable in this environment and is <b>not</b> estimated.
+      Recorded task spans longer than 16 hours are treated as stale running timers and excluded from hours.
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = {
+ "LT_F22": {
+  "label": "Lincoln \u2014 LT_F22",
+  "window": {
+   "start": "2026-12-13T07:00:00",
+   "end": "2026-12-13T16:30:00"
+  },
+  "events": [],
+  "laborSegments": []
+ },
+ "LT_F14": {
+  "label": "Tacoma \u2014 LT_F14",
+  "window": {
+   "start": "2026-12-13T00:00:00",
+   "end": "2026-12-13T23:59:59"
+  },
+  "events": [
+   {
+    "type": "ET_CREATED",
+    "user": "amflores",
+    "userLabel": "amflores",
+    "ts": "2026-12-13T06:45:13",
+    "et": "ET-176271",
+    "status": "PICKING_UP_EMPTY",
+    "direction": "PICK_UP_EMPTY",
+    "carrier": "JACKO",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T06:45:12",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "self-checkin",
+    "userLabel": "Driver self-check-in (portal)",
+    "ts": "2026-12-13T08:10:23",
+    "et": "ET-176272",
+    "status": "GATE_CHECKED_IN",
+    "direction": "DROP_OFF_DELIVERY",
+    "carrier": "JACKO LOGISTICS LLC",
+    "source": "SELF_CHECKIN",
+    "rn": "RN-32405",
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T08:11:16",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T08:49:16",
+    "et": "ET-176273",
+    "status": "PICKING_UP_EMPTY",
+    "direction": "PICK_UP_EMPTY",
+    "carrier": "Jb hunt",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T08:49:15",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T09:04:08",
+    "et": "ET-176274",
+    "status": "PICKING_UP_EMPTY",
+    "direction": "PICK_UP_EMPTY",
+    "carrier": "PEPSICO TRANSPORT",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T09:04:08",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T09:09:23",
+    "et": "ET-176275",
+    "status": "PICKING_UP_EMPTY",
+    "direction": "PICK_UP_EMPTY",
+    "carrier": "Jb hunt",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T09:09:23",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T09:13:26",
+    "et": "ET-176276",
+    "status": "PICKING_UP_EMPTY",
+    "direction": "PICK_UP_EMPTY",
+    "carrier": "JACKO LOGISTICS LLC",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T09:13:26",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "self-checkin",
+    "userLabel": "Driver self-check-in (portal)",
+    "ts": "2026-12-13T11:00:42",
+    "et": "ET-176277",
+    "status": "GATE_CHECKED_IN",
+    "direction": "DROP_OFF_DELIVERY",
+    "carrier": "PEPSI NORTHWEST BEVERAGES LLCPnb",
+    "source": "SELF_CHECKIN",
+    "rn": "RN-32409",
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T11:01:58",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T11:27:45",
+    "et": "ET-176278",
+    "status": "PICKING_UP_EMPTY",
+    "direction": "PICK_UP_EMPTY",
+    "carrier": "PEPSI NORTHWEST BEVERAGES LLCPnb",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T11:27:44",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T15:20:14",
+    "et": "ET-176279",
+    "status": "PICKING_UP_PRELOAD",
+    "direction": "PICK_UP_PRELOAD",
+    "carrier": "PEPSI NORTHWEST BEVERAGES LLCPnb",
+    "source": "MANUAL_CHECK_IN",
+    "rn": null,
+    "load": "LOAD-65240",
+    "appt": "APPT-103964",
+    "checkIn": "2026-12-13T15:20:13",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T15:35:25",
+    "et": "ET-176280",
+    "status": "DROPPING_OFF_DELIVERY",
+    "direction": "DROP_OFF_DELIVERY",
+    "carrier": "PEPSI NORTHWEST BEVERAGES LLCPnb",
+    "source": "MANUAL_CHECK_IN",
+    "rn": "RN-32414",
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T15:35:25",
+    "checkOut": null
+   },
+   {
+    "type": "TASK_CLOSED",
+    "user": "dchaney",
+    "userLabel": "dchaney (Dakota Chaney)",
+    "ts": "2026-12-13T15:51:10",
+    "et": "ET-176155",
+    "status": "CLOSED",
+    "direction": "LOAD",
+    "carrier": null,
+    "source": "WISE_TASK",
+    "rn": null,
+    "load": null,
+    "appt": null,
+    "taskId": "TASK-535387",
+    "loc": "DOCK14",
+    "stale": true,
+    "taskStart": "2026-12-10T13:47:12",
+    "note": "Stale multi-day running span (2026-12-10 13:47 \u2192 2026-12-13 15:51, 74.1h recorded run time); closure only - not creditable labor time"
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "amflores",
+    "userLabel": "amflores",
+    "ts": "2026-12-13T21:15:26",
+    "et": "ET-176281",
+    "status": "DROPPING_OFF_DELIVERY",
+    "direction": "DROP_OFF_DELIVERY",
+    "carrier": "JACKO",
+    "source": "MANUAL_CHECK_IN",
+    "rn": "RN-32411",
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T21:15:26",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "ypuma",
+    "userLabel": "ypuma",
+    "ts": "2026-12-13T22:41:57",
+    "et": "ET-176282",
+    "status": "DOCK_CHECKED_OUT",
+    "direction": "DROP_OFF_DELIVERY",
+    "carrier": "PEPSI NORTHWEST BEVERAGES LLCPnb",
+    "source": "MANUAL_CHECK_IN",
+    "rn": "RN-32419",
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T22:41:56",
+    "checkOut": null
+   },
+   {
+    "type": "ET_CREATED",
+    "user": "ypuma",
+    "userLabel": "ypuma",
+    "ts": "2026-12-13T22:52:43",
+    "et": "ET-176283",
+    "status": "DROPPING_OFF_DELIVERY",
+    "direction": "DROP_OFF_DELIVERY",
+    "carrier": "PEPSI NORTHWEST BEVERAGES LLCPnb",
+    "source": "MANUAL_CHECK_IN",
+    "rn": "RN-32417",
+    "load": null,
+    "appt": null,
+    "checkIn": "2026-12-13T22:52:43",
+    "checkOut": null
+   }
+  ],
+  "laborSegments": []
+ }
+};
+const DATE = "2026-12-13";
+const state = {fac:"LT_F22", user:null};
+
+function facHours(fac){
+  const w = DATA[fac].window;
+  const h1 = parseInt(w.start.slice(11,13),10);
+  let h2 = parseInt(w.end.slice(11,13),10);
+  if(w.end.slice(11,16)==="23:59") h2 = 23;
+  const out=[]; for(let h=h1;h<=h2;h++) out.push(h);
+  return out;
+}
+const pad=n=>String(n).padStart(2,"0");
+const hhmm=ts=>ts.slice(11,16);
+const hourOf=ts=>parseInt(ts.slice(11,13),10);
+const usersOf=fac=>{
+  const m=new Map();
+  DATA[fac].events.forEach(e=>{
+    if(!m.has(e.user)) m.set(e.user,{user:e.user,label:e.userLabel,count:0});
+    m.get(e.user).count++;
+  });
+  return [...m.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+};
+function segsOf(fac){
+  const segs = DATA[fac].laborSegments||[];
+  const w = DATA[fac].window;
+  const out=[];
+  segs.forEach(s=>{
+    let a=s.start, b=s.end||w.end;
+    if(b<a) return;
+    const durH=(new Date(b)-new Date(a))/3600000;
+    if(durH>16) return;
+    if(b< w.start || a> w.end) return;
+    a = a< w.start ? w.start : a; b = b> w.end ? w.end : b;
+    out.push({user:s.user,start:a,end:b,min:(new Date(b)-new Date(a))/60000,taskType:s.taskType,taskId:s.taskId});
+  });
+  return out;
+}
+function hoursByUser(fac){
+  const segs=segsOf(fac), m={};
+  const byUser={};
+  segs.forEach(s=>{(byUser[s.user]=byUser[s.user]||[]).push(s)});
+  Object.entries(byUser).forEach(([u,list])=>{
+    list.sort((a,b)=>a.start.localeCompare(b.start));
+    let cur=null,total=0;
+    list.forEach(s=>{
+      if(!cur){cur={a:s.start,b:s.end};}
+      else if(s.start<=cur.b){ if(s.end>cur.b) cur.b=s.end; }
+      else { total+=(new Date(cur.b)-new Date(cur.a))/3600000; cur={a:s.start,b:s.end}; }
+    });
+    if(cur) total+=(new Date(cur.b)-new Date(cur.a))/3600000;
+    m[u]=Math.round(total*100)/100;
+  });
+  return m;
+}
+function downtimeByUser(fac){
+  const segs=segsOf(fac), byUser={};
+  segs.forEach(s=>{(byUser[s.user]=byUser[s.user]||[]).push(s)});
+  const res=[];
+  Object.entries(byUser).forEach(([u,list])=>{
+    list.sort((a,b)=>a.start.localeCompare(b.start));
+    let gapTot=0, gapN=0, biggest=0;
+    for(let i=1;i<list.length;i++){
+      const prev=list[i-1], cur=list[i];
+      const g=(new Date(cur.start)-new Date(prev.end))/60000;
+      if(g>20){gapTot+=g;gapN++;biggest=Math.max(biggest,g);}
+    }
+    if(gapN) res.push({user:u,gapTot,gapN,biggest,label:(usersOf(fac).find(x=>x.user===u)||{}).label||u});
+  });
+  res.sort((a,b)=>b.gapTot-a.gapTot);
+  return res;
+}
+const fmtH=h=>h.toFixed(2);
+
+function renderStats(fac){
+  const us=usersOf(fac);
+  const hours=hoursByUser(fac);
+  const dt=downtimeByUser(fac);
+  const totalH=Object.values(hours).reduce((a,b)=>a+b,0);
+  const top=us[0];
+  document.getElementById("s1v").textContent = top? top.label : "No activity";
+  document.getElementById("s1s").textContent = top? (top.count+" activity events") : "No records in window";
+  document.getElementById("s2v").textContent = us.length;
+  document.getElementById("s2s").textContent = us.length? (us.filter(u=>u.user!=="self-checkin").length+" staff + "+(us.some(u=>u.user==="self-checkin")?1:0)+" self-check-in") : "no users recorded";
+  const d=dt[0];
+  document.getElementById("s3v").textContent = d? d.label : "—";
+  document.getElementById("s3s").textContent = d? (fmtH(d.gapTot/60)+" h in "+d.gapN+" gap(s); largest "+Math.round(d.biggest)+" min") : "No WISE labor segments recorded in window";
+  document.getElementById("s4v").textContent = fmtH(totalH);
+  document.getElementById("s4s").textContent = "WISE labor task time only";
+}
+
+function renderHeat(fac){
+  const hours=facHours(fac);
+  const us=usersOf(fac);
+  const t=document.getElementById("heatTbl");
+  if(!us.length){
+    t.innerHTML="<tbody><tr><td class='empty'>No activity events recorded at this facility for "+DATE+" in the selected window.</td></tr></tbody>";
+    document.getElementById("heatNote").textContent="";
+    return;
+  }
+  const counts={};
+  DATA[fac].events.forEach(e=>{
+    const h=hourOf(e.ts);
+    counts[e.user]=counts[e.user]||{};
+    counts[e.user][h]=(counts[e.user][h]||0)+1;
+  });
+  let max=1; Object.values(counts).forEach(o=>Object.values(o).forEach(v=>{if(v>max)max=v}));
+  let html="<thead><tr><th class='usercol'>User</th>";
+  hours.forEach(h=>{html+="<th class='num'>"+pad(h)+"</th>"});
+  html+="<th class='num'>Total</th></tr></thead><tbody>";
+  us.forEach(u=>{
+    html+="<tr><td class='usercol'>"+u.label+"</td>";
+    let tot=0;
+    hours.forEach(h=>{
+      const v=(counts[u.user]||{})[h]||0; tot+=v;
+      const a=v? (0.18+0.72*(v/max)) : 0;
+      html+="<td class='cell"+(v?"":" z")+"'"+(v?(" style='background:rgba(77,184,255,"+a.toFixed(2)+")'"):"")+">"+(v||"·")+"</td>";
+    });
+    html+="<td class='num'><b>"+tot+"</b></td></tr>";
+  });
+  html+="</tbody>";
+  t.innerHTML=html;
+  document.getElementById("heatNote").textContent="Cells = activity events (entry-ticket creations + in-yard task closures) started in that hour for that username. Hours shown: "+pad(hours[0])+":00–"+pad(hours[hours.length-1])+":59.";
+}
+
+function renderTimeline(fac){
+  const hours=facHours(fac);
+  const u=state.user;
+  const evs=DATA[fac].events.filter(e=>e.user===u);
+  const label=(usersOf(fac).find(x=>x.user===u)||{}).label||u;
+  document.getElementById("tlHead").textContent="Selected user hourly timeline — "+label;
+  const tl=document.getElementById("timeline"), ax=document.getElementById("timelineAxis");
+  if(!evs.length){
+    tl.innerHTML="<div class='empty'>No activity events for "+label+" in this window.</div>";
+    ax.innerHTML=""; document.getElementById("tlNote").textContent=""; return;
+  }
+  const c={}; evs.forEach(e=>{const h=hourOf(e.ts); c[h]=(c[h]||0)+1});
+  const max=Math.max(...Object.values(c));
+  let h1="",h2="";
+  hours.forEach(h=>{
+    const v=c[h]||0, pct=v? Math.max(8,Math.round(v/max*100)) : 3;
+    h1+="<div class='tlb'><div class='bar"+(v?"":" z")+"' style='height:"+pct+"%' title='"+pad(h)+":00 — "+v+" event(s)'></div></div>";
+    h2+="<div>"+pad(h)+"</div>";
+  });
+  tl.innerHTML=h1; ax.innerHTML=h2;
+  const first=evs[0].ts, last=evs[evs.length-1].ts;
+  document.getElementById("tlNote").textContent="First event "+hhmm(first)+", last event "+hhmm(last)+" — "+evs.length+" event(s) in window. Bars are event counts per hour; hover a bar for the exact count.";
+}
+
+function gapRows(fac){
+  const u=state.user;
+  const evs=DATA[fac].events.filter(e=>e.user===u).sort((a,b)=>a.ts.localeCompare(b.ts));
+  let prev=null;
+  return evs.map(e=>{
+    const gap = prev? Math.round((new Date(e.ts)-new Date(prev))/60000) : null;
+    const row={e,gap,prev};
+    prev=e.ts;
+    return row;
+  });
+}
+function renderGaps(fac){
+  const label=(usersOf(fac).find(x=>x.user===state.user)||{}).label||state.user;
+  document.getElementById("gapHead").textContent="Selected user detail / gap review — "+label;
+  const rows=gapRows(fac);
+  const t=document.getElementById("gapTbl");
+  if(!rows.length){
+    t.innerHTML="<tbody><tr><td class='empty'>No activity events for this user in the selected window.</td></tr></tbody>";
+    document.getElementById("gapNote").textContent="";
+    return;
+  }
+  let html="<thead><tr><th>#</th><th>Time</th><th>Event</th><th>Reference</th><th class='num'>Gap since prev (min)</th><th>Gap flag</th><th>Note</th></tr></thead><tbody>";
+  rows.forEach((r,i)=>{
+    const big = r.gap!==null && r.gap>20;
+    html+="<tr class='"+(big?"gap":"")+"'><td>"+(i+1)+"</td><td>"+hhmm(r.e.ts)+"</td><td>"+(r.e.type==="ET_CREATED"?"Entry ticket created":"Labor task closed")+"</td><td>"+(r.e.et||"—")+"</td><td class='num'>"+(r.gap===null?"—":r.gap)+"</td><td>"+(big?"<span class='gapflag'>&gt; 20 min</span>":(r.gap===null?"—":"ok"))+"</td><td>"+(r.e.note||"")+"</td></tr>";
+  });
+  html+="</tbody>";
+  t.innerHTML=html;
+  const days=segsOf(fac).filter(s=>s.user===state.user);
+  let note = "Gaps are measured between consecutive recorded events for this user inside the facility window.";
+  if(!days.length){ note += " No in-window WISE labor task segments exist for this user, so task-level downtime cannot be computed — the gaps above are activity gaps, not verified idle time."; }
+  document.getElementById("gapNote").textContent=note;
+}
+
+function renderDetail(fac){
+  const label=(usersOf(fac).find(x=>x.user===state.user)||{}).label||state.user;
+  document.getElementById("detailHead").textContent="Activity detail — "+label+" (all events, "+DATA[fac].window.start.slice(11,16)+"–"+DATA[fac].window.end.slice(11,16)+" on "+DATE+")";
+  const evs=DATA[fac].events.filter(e=>e.user===state.user).sort((a,b)=>a.ts.localeCompare(b.ts));
+  const t=document.getElementById("detailTbl");
+  if(!evs.length){
+    t.innerHTML="<tbody><tr><td class='empty'>No activity records for this user. Select another user or facility.</td></tr></tbody>";
+    return;
+  }
+  let html="<thead><tr><th>Timestamp (PT)</th><th>User</th><th>Event type</th><th>Ticket / Task</th><th>Status</th><th>Direction</th><th>Carrier</th><th>Source</th><th>Reference (RN)</th><th>Load</th><th>Appointment</th><th>Dock</th><th>In labor hours?</th></tr></thead><tbody>";
+  evs.forEach(e=>{
+    const pill = e.type==="ET_CREATED" ? "<span class='pill et'>Entry Ticket</span>" : "<span class='pill task'>WISE Task</span>";
+    html+="<tr>"
+      +"<td>"+e.ts.replace("T"," ")+"</td>"
+      +"<td>"+e.userLabel+"</td>"
+      +"<td>"+pill+"</td>"
+      +"<td>"+(e.taskId? e.taskId : e.et)+"</td>"
+      +"<td>"+(e.status||"—")+"</td>"
+      +"<td>"+(e.direction||"—")+"</td>"
+      +"<td>"+(e.carrier||"—")+"</td>"
+      +"<td>"+(e.source||"—")+"</td>"
+      +"<td>"+(e.rn||"—")+"</td>"
+      +"<td>"+(e.load||"—")+"</td>"
+      +"<td>"+(e.appt||"—")+"</td>"
+      +"<td>"+(e.loc||"—")+"</td>"
+      +"<td>"+(e.type==="ET_CREATED"?"No — activity only":(e.stale?"No — stale span":"Yes"))+"</td>"
+      +"</tr>";
+  });
+  html+="</tbody>";
+  t.innerHTML=html;
+}
+
+function renderHoursTable(){
+  const rows=[];
+  ["LT_F22","LT_F14"].forEach(fac=>{
+    const us=usersOf(fac);
+    const hours=hoursByUser(fac);
+    if(!us.length){
+      rows.push({fac,label:DATA[fac].label,user:"—",disp:"No users recorded",ev:0,et:0,h:0});
+      return;
+    }
+    us.forEach(u=>{
+      const ev=DATA[fac].events.filter(e=>e.user===u.user);
+      rows.push({fac,label:DATA[fac].label,user:u.user,disp:u.label,
+        ev:ev.length, et:ev.filter(e=>e.type==="ET_CREATED").length, h:hours[u.user]||0});
+    });
+  });
+  let html="<thead><tr><th>Facility</th><th>User</th><th class='num'>Activity events</th><th class='num'>Entry tickets created</th><th class='num'>Systematic WISE labor hours</th></tr></thead><tbody>";
+  let tot=0;
+  const facTot={};
+  rows.forEach(r=>{
+    html+="<tr><td>"+r.label+"</td><td>"+r.disp+"</td><td class='num'>"+r.ev+"</td><td class='num'>"+r.et+"</td><td class='num'>"+fmtH(r.h)+"</td></tr>";
+    tot+=r.h; facTot[r.fac]=(facTot[r.fac]||0)+r.h;
+  });
+  html+="<tr><td colspan='4' style='text-align:right;color:#8b98a8'>Lincoln — LT_F22 total</td><td class='num'><b>"+fmtH(facTot["LT_F22"]||0)+"</b></td></tr>";
+  html+="<tr><td colspan='4' style='text-align:right;color:#8b98a8'>Tacoma — LT_F14 total</td><td class='num'><b>"+fmtH(facTot["LT_F14"]||0)+"</b></td></tr>";
+  html+="<tr><td colspan='4' style='text-align:right;color:#e6edf3'><b>PNW combined total</b></td><td class='num'><b>"+fmtH(tot)+"</b></td></tr>";
+  html+="</tbody>";
+  document.getElementById("hoursTbl").innerHTML=html;
+}
+
+function fillUserSelect(fac){
+  const sel=document.getElementById("userSel");
+  const us=usersOf(fac);
+  sel.innerHTML="";
+  if(!us.length){
+    const o=document.createElement("option");
+    o.value=""; o.textContent="No users recorded for this facility/date";
+    sel.appendChild(o); state.user=null; return;
+  }
+  us.forEach(u=>{
+    const o=document.createElement("option");
+    o.value=u.user; o.textContent=u.label+"  ("+u.count+")";
+    sel.appendChild(o);
+  });
+  state.user=us[0].user; sel.value=state.user;
+}
+function renderAll(){
+  const fac=state.fac;
+  const w=DATA[fac].window;
+  document.getElementById("winLbl").textContent="Window (PT): "+w.start.replace("T"," ")+" → "+w.end.replace("T"," ");
+  renderStats(fac);
+  renderHeat(fac);
+  renderTimeline(fac);
+  renderGaps(fac);
+  renderDetail(fac);
+  renderHoursTable();
+}
+document.getElementById("facSel").addEventListener("change",e=>{
+  state.fac=e.target.value; fillUserSelect(state.fac); renderAll();
+});
+document.getElementById("userSel").addEventListener("change",e=>{
+  state.user=e.target.value; renderTimeline(state.fac); renderGaps(state.fac); renderDetail(state.fac);
+});
+fillUserSelect(state.fac);
+renderAll();
+</script>
+</body>
+</html>
